@@ -86,6 +86,8 @@ pub enum ViolationCode {
     InvalidContentType,
     /// Body too large
     BodyTooLarge,
+    /// Too many requests waiting for their body
+    TooManyPendingRequests,
 }
 
 impl ViolationCode {
@@ -118,6 +120,7 @@ impl ViolationCode {
             Self::MissingNamespace => "MISSING_NAMESPACE",
             Self::InvalidContentType => "INVALID_CONTENT_TYPE",
             Self::BodyTooLarge => "BODY_TOO_LARGE",
+            Self::TooManyPendingRequests => "TOO_MANY_PENDING_REQUESTS",
         }
     }
 }
@@ -322,6 +325,10 @@ mod tests {
             (ViolationCode::MissingNamespace, "MISSING_NAMESPACE"),
             (ViolationCode::InvalidContentType, "INVALID_CONTENT_TYPE"),
             (ViolationCode::BodyTooLarge, "BODY_TOO_LARGE"),
+            (
+                ViolationCode::TooManyPendingRequests,
+                "TOO_MANY_PENDING_REQUESTS",
+            ),
         ];
 
         for (code, expected) in codes {
