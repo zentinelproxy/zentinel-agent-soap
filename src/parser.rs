@@ -4,6 +4,7 @@
 
 use crate::config::SoapVersion;
 use crate::error::{Violation, ViolationCode};
+use quick_xml::events::attributes::Attributes;
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::Reader;
 
@@ -373,10 +374,21 @@ fn local_name_str(e: &BytesStart) -> String {
     std::str::from_utf8(name.as_ref()).unwrap_or("").to_string()
 }
 
+/// The element's attributes, without the check for duplicate names.
+///
+/// That check compares each attribute with all before it, so an element with
+/// very many of them takes quadratic time (RUSTSEC-2026-0194). The callers take
+/// the first match, so a later duplicate makes no difference to them.
+fn unchecked_attributes<'a>(e: &'a BytesStart) -> Attributes<'a> {
+    let mut attributes = e.attributes();
+    attributes.with_checks(false);
+    attributes
+}
+
 /// Get namespace URI for element.
 fn get_namespace(_reader: &Reader<&[u8]>, e: &BytesStart) -> Option<String> {
     // Try to find xmlns attribute or prefixed namespace
-    for attr in e.attributes().flatten() {
+    for attr in unchecked_attributes(e).flatten() {
         let key = std::str::from_utf8(attr.key.as_ref()).unwrap_or("");
         if key == "xmlns" || key.starts_with("xmlns:") {
             return std::str::from_utf8(&attr.value).ok().map(String::from);
@@ -398,7 +410,7 @@ fn get_namespace(_reader: &Reader<&[u8]>, e: &BytesStart) -> Option<String> {
 
 /// Check mustUnderstand attribute.
 fn get_must_understand(_reader: &Reader<&[u8]>, e: &BytesStart) -> bool {
-    for attr in e.attributes().flatten() {
+    for attr in unchecked_attributes(e).flatten() {
         let key = std::str::from_utf8(attr.key.as_ref()).unwrap_or("");
         if key.ends_with("mustUnderstand") {
             let value = std::str::from_utf8(&attr.value).unwrap_or("");
@@ -416,6 +428,23 @@ pub fn parse_soap_action(header_value: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Attributes are read in linear time: with the duplicate check on, this
+    /// envelope (about 1 MB) takes over a minute in a debug build.
+    #[test]
+    fn many_attributes_on_one_element_are_read_quickly() {
+        let mut attributes = String::new();
+        for i in 0..100_000 {
+            attributes.push_str(&format!(" a{i}=''"));
+        }
+        let xml = format!(
+            "<s:Envelope xmlns:s='http://schemas.xmlsoap.org/soap/envelope/'>\
+             <s:Body><Get{attributes} xmlns='urn:x'/></s:Body></s:Envelope>"
+        );
+        let started = std::time::Instant::now();
+        assert!(parse_soap_envelope(xml.as_bytes()).is_ok());
+        assert!(started.elapsed() < std::time::Duration::from_secs(10));
+    }
 
     const SOAP_11_SAMPLE: &str = r#"<?xml version="1.0"?>
 <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
