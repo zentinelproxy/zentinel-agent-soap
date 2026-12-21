@@ -113,6 +113,15 @@ upstreams {
 envelope once the last one has arrived (before, each chunk was parsed on its
 own, so a multi-chunk body failed to parse).
 
+The agent holds a SOAP request from its headers until its last body chunk, or
+until Zentinel reports the request complete (26.11_3 and later send that at the
+end of every request), so a request with no body, or one cut off in the middle
+of its body, does not stay held. Up to 10,000 requests are held at once. At
+that limit a new SOAP request is answered with a `500` Fault with the code
+`TOO_MANY_PENDING_REQUESTS` (with `settings.fail_action: allow` it is allowed,
+and its body is not validated), and the requests already held stay, so their
+bodies are still validated when they arrive.
+
 ## Install
 
 ```bash
@@ -181,6 +190,10 @@ passwords.
   request and `operations.validate_action_match` never ran, because the
   `SOAPAction` header was not available in the body phase. The agent now
   keeps each SOAP request's headers until its body has arrived, so both work.
+- Before Zentinel 26.11_3 the proxy does not report a request complete, so on
+  those versions a SOAP request that sends no body, or is cut off, stays held
+  until the agent restarts, and after 10,000 of them every new SOAP request is
+  refused (see the limit above).
 - `operations.rate_limits` is not implemented.
 - The `X-SOAP-Validated`, `X-SOAP-Operation` and `ws_security.identity_header`
   request headers are set from the body phase. Zentinel drops request-header
