@@ -1,8 +1,8 @@
 <p align="center">
   <a href="https://zentinelproxy.io">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/zentinelproxy/design/main/marks/banner/zentinel-agent-soap-banner-on-dark.svg">
-      <img alt="Zentinel SOAP agent" src="https://raw.githubusercontent.com/zentinelproxy/design/main/marks/banner/zentinel-agent-soap-banner-on-light.svg" height="64">
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/zentinelproxy/design/main/marks/readme/zentinel-agent-soap-dark.webp">
+      <img alt="Zentinel SOAP agent: Checks SOAP bodies before the service does." src="https://raw.githubusercontent.com/zentinelproxy/design/main/marks/readme/zentinel-agent-soap-light.webp">
     </picture>
   </a>
 </p>
